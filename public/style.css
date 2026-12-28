@@ -1,0 +1,91 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 20px;
+  color: #222;
+  background: linear-gradient(rgba(20, 5, 15, 0.7), rgba(20, 5, 15, 0.85)),
+    url("background.jpg") center / cover fixed, #2b0a1e;
+  min-height: 100vh;
+}
+
+h1 {
+  color: #f5c542;
+  text-align: center;
+  font-size: 36px;
+}
+
+h1::before { content: "🍾 "; }
+h1::after { content: " 🥃"; }
+
+h2 {
+  color: #7a1038;
+  margin-top: 0;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 24px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  border-top: 6px solid #f5c542;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+label {
+  display: block;
+  font-weight: bold;
+}
+
+select, input {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin: 6px 0 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+button {
+  background: linear-gradient(135deg, #7a1038, #b3204f);
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.2);
+}
+
+table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+
+th {
+  background: #7a1038;
+  color: white;
+}
+
+th, td {
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+}.choice {
+  display: block;
+  text-align: center;
+  background: #7a1038;
+  color: white;
+  text-decoration: none;
+  padding: 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  font-weight: bold;
+}

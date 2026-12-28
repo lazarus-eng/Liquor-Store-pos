@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Owner Area</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <h1><a class="choice" href="index.html" id="homeLink">Home / Log out</a>Owner Area</h1>
+
+    <div class="card" id="loginBox">
+      <label for="password">Password</label>
+      <input type="password" id="password">
+      <button id="loginButton">Log in</button>
+    </div>
+
+    <div class="card" id="stockBox" hidden>
+      <table>
+        <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+        <tbody id="stockRows"></tbody>
+      </table>
+    </div>
+<div id="extraBox" hidden>
+  <div class="card">
+    <h2>Add product</h2>
+    <input id="newName" placeholder="Name">
+    <input id="newPrice" type="number" placeholder="Price">
+    <input id="newStock" type="number" placeholder="Stock">
+    <button id="newButton">Add</button>
+  </div>
+  <div class="card">
+    <h2>Today's sales: KSh <span id="dayTotal">0</span></h2>
+    <table><tbody id="salesRows"></tbody></table>
+  </div>
+</div>
+    <script src="owner.js"></script>
+  </body>
+</html>
+document.getElementById("homeLink").addEventListener("click", async function (event) {
+  event.preventDefault();
+  await send("/api/logout", "POST", {});
+  window.location.href = "index.html";
+});

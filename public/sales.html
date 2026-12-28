@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Liquor Store POS</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <h1><a class="choice" href="index.html" id="homeLink">Home / Log out</a>Liquor Store POS</h1>
+
+    <div class="card">
+      <h2>New Sale</h2>
+
+      <label for="product">Product</label>
+      <select id="product">
+      </select>
+
+      <label for="quantity">Quantity</label>
+      <input type="number" id="quantity" value="1" min="1">
+
+      <button id="addButton">Add to sale</button>
+    </div>
+
+    <div class="card">
+      <h2>Current Sale</h2>
+      <table>
+        <thead>
+          <tr><th>Product</th><th>Qty</th><th>Amount</th></tr>
+        </thead>
+        <tbody id="cart"></tbody>
+      </table>
+      <h3>Total: KSh <span id="total">0</span></h3>
+      <button id="sellButton">Complete sale</button>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
