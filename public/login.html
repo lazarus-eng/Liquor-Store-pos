@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Employee Login</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <h1>Employee Login</h1>
+    <div class="card">
+      <input id="username" placeholder="Username">
+      <input id="password" type="password" placeholder="Password">
+      <button id="loginButton">Log in</button>
+    </div>
+    <script>
+      document.getElementById("loginButton").addEventListener("click", async function () {
+        const response = await fetch("/api/employee-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("username").value.trim(),
+            password: document.getElementById("password").value
+          })
+        });
+        if (response.ok) window.location.href = "sales.html";
+        else alert((await response.json()).message);
+      });
+    </script>
+  </body>
+</html>

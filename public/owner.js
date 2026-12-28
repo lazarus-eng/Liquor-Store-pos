@@ -65,6 +65,7 @@ async function loadReport() {
     row.insertCell().textContent = s.name;
     row.insertCell().textContent = s.quantity;
     row.insertCell().textContent = s.amount;
+    row.insertCell().textContent = s.employee;
     total = total + s.amount;
   });
   document.getElementById("dayTotal").textContent = total;
@@ -78,4 +79,11 @@ document.getElementById("newButton").addEventListener("click", async function ()
   });
   alert(result.message);
   loadStock();
+});
+document.getElementById("empButton").addEventListener("click", async function () {
+  const result = await send("/api/employees", "POST", {
+    username: document.getElementById("empName").value.trim(),
+    password: document.getElementById("empPassword").value
+  });
+  alert(result.message);
 });

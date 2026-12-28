@@ -28,4 +28,12 @@ db.exec(`
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
   )
 `);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS employees (
+    id INTEGER PRIMARY KEY, username TEXT UNIQUE, salt TEXT, hash TEXT
+  )
+`);
+try {
+  db.exec("ALTER TABLE sales ADD COLUMN employee TEXT");
+} catch (error) {} // the column already exists
 module.exports = db;

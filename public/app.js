@@ -84,3 +84,11 @@ document.getElementById("sellButton").addEventListener("click", async function (
 });
 
 loadProducts();
+fetch("/api/me").then(function (response) {
+  if (!response.ok) window.location.href = "login.html";
+});
+document.getElementById("homeLink").addEventListener("click", async function (event) {
+  event.preventDefault();
+  await fetch("/api/logout", { method: "POST" });
+  window.location.href = "index.html";
+});
