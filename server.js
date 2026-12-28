@@ -27,8 +27,27 @@ function employeeOnly(req, res, next) {
 function goodNumbers(a, b) {
   return Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b >= 0;
 }
+app.set("trust proxy", 1); // helps find the visitor's address when hosted
+const attempts = new Map();
 
-app.post("/api/login", function (req, res) {
+function limitTries(req, res, next) {
+  const key = req.path + req.ip;
+  const now = Date.now();
+  let entry = attempts.get(key);
+  if (!entry || now - entry.start > 15 * 60 * 1000) {
+    entry = { count: 0, start: now };
+    attempts.set(key, entry);
+  }
+  if (entry.count >= 5) {
+    return res.status(429).json({ message: "Too many tries. Wait 15 minutes." });
+  }
+  entry.count++;
+  res.on("finish", function () {
+    if (res.statusCode === 200) attempts.delete(key); // correct password resets it
+  });
+  next();
+}
+app.post("/api/login", limitTries, function (req, res) {
   if (process.env.OWNER_PASSWORD && req.body.password === process.env.OWNER_PASSWORD) {
     req.session.isOwner = true;
     res.json({ message: "Logged in" });
@@ -37,7 +56,7 @@ app.post("/api/login", function (req, res) {
   }
 });
 
-app.post("/api/employee-login", function (req, res) {
+app.post("/api/employee-login",limitTries, function (req, res) {
   const { username, password } = req.body;
   const user = db.prepare("SELECT * FROM employees WHERE username = ?").get(String(username));
   if (user && scramble(String(password), user.salt) === user.hash) {
