@@ -2,6 +2,7 @@ const session = require("express-session");
 const express = require("express");
 const crypto = require("crypto");
 const db = require("./database");
+require("./backup");
 const app = express();
 
 app.set("trust proxy", 1);
