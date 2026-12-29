@@ -6,18 +6,15 @@
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <h1><a class="choice" href="index.html" id="homeLink">Home / Log out</a>Liquor Store POS</h1>
+    <h1>Liquor Store POS</h1>
+    <a class="choice" href="index.html" id="homeLink">Home / Log out</a>
 
     <div class="card">
       <h2>New Sale</h2>
-
       <label for="product">Product</label>
-      <select id="product">
-      </select>
-
+      <select id="product"></select>
       <label for="quantity">Quantity</label>
       <input type="number" id="quantity" value="1" min="1">
-
       <button id="addButton">Add to sale</button>
     </div>
 
@@ -30,8 +27,20 @@
         <tbody id="cart"></tbody>
       </table>
       <h3>Total: KSh <span id="total">0</span></h3>
+      <label for="payment">Payment</label>
+      <select id="payment">
+        <option>Cash</option>
+        <option>M-Pesa</option>
+      </select>
       <button id="sellButton">Complete sale</button>
     </div>
+
+    <div class="card" id="receipt" hidden>
+      <h2>Receipt</h2>
+      <div id="receiptBody"></div>
+      <button class="no-print" onclick="window.print()">Print receipt</button>
+    </div>
+
     <script src="app.js"></script>
   </body>
 </html>

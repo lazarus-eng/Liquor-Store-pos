@@ -66,9 +66,15 @@ async function loadReport() {
     row.insertCell().textContent = s.quantity;
     row.insertCell().textContent = s.amount;
     row.insertCell().textContent = s.employee;
+    row.insertCell().textContent = s.payment;
     total = total + s.amount;
   });
   document.getElementById("dayTotal").textContent = total;
+    ["Cash", "M-Pesa"].forEach(function (method) {
+    const sum = sales.filter(function (s) { return s.payment === method; })
+      .reduce(function (t, s) { return t + s.amount; }, 0);
+    document.getElementById(method === "Cash" ? "cashTotal" : "mpesaTotal").textContent = sum;
+  });
 }
 
 document.getElementById("newButton").addEventListener("click", async function () {

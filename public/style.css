@@ -89,3 +89,10 @@ th, td {
   border-radius: 8px;
   font-weight: bold;
 }
+@media print {
+  body { background: white; }
+  body * { visibility: hidden; }
+  #receipt, #receipt * { visibility: visible; }
+  #receipt { position: absolute; top: 0; left: 0; width: 100%; box-shadow: none; }
+  #receipt .no-print { display: none; }
+}

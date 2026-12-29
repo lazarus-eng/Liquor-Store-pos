@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const db = require("./database");
 const app = express();
 
+app.set("trust proxy", 1);
 app.use(express.static("public"));
 app.use(express.json());
 app.use(session({
@@ -12,6 +13,25 @@ app.use(session({
   saveUninitialized: false,
   cookie: { sameSite: "strict" }
 }));
+
+const attempts = new Map();
+function limitTries(req, res, next) {
+  const key = req.path + req.ip;
+  const now = Date.now();
+  let entry = attempts.get(key);
+  if (!entry || now - entry.start > 15 * 60 * 1000) {
+    entry = { count: 0, start: now };
+    attempts.set(key, entry);
+  }
+  if (entry.count >= 5) {
+    return res.status(429).json({ message: "Too many tries. Wait 15 minutes." });
+  }
+  entry.count++;
+  res.on("finish", function () {
+    if (res.statusCode === 200) attempts.delete(key);
+  });
+  next();
+}
 
 function scramble(password, salt) {
   return crypto.scryptSync(password, salt, 64).toString("hex");
@@ -27,26 +47,7 @@ function employeeOnly(req, res, next) {
 function goodNumbers(a, b) {
   return Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b >= 0;
 }
-app.set("trust proxy", 1); // helps find the visitor's address when hosted
-const attempts = new Map();
 
-function limitTries(req, res, next) {
-  const key = req.path + req.ip;
-  const now = Date.now();
-  let entry = attempts.get(key);
-  if (!entry || now - entry.start > 15 * 60 * 1000) {
-    entry = { count: 0, start: now };
-    attempts.set(key, entry);
-  }
-  if (entry.count >= 5) {
-    return res.status(429).json({ message: "Too many tries. Wait 15 minutes." });
-  }
-  entry.count++;
-  res.on("finish", function () {
-    if (res.statusCode === 200) attempts.delete(key); // correct password resets it
-  });
-  next();
-}
 app.post("/api/login", limitTries, function (req, res) {
   if (process.env.OWNER_PASSWORD && req.body.password === process.env.OWNER_PASSWORD) {
     req.session.isOwner = true;
@@ -56,7 +57,7 @@ app.post("/api/login", limitTries, function (req, res) {
   }
 });
 
-app.post("/api/employee-login",limitTries, function (req, res) {
+app.post("/api/employee-login", limitTries, function (req, res) {
   const { username, password } = req.body;
   const user = db.prepare("SELECT * FROM employees WHERE username = ?").get(String(username));
   if (user && scramble(String(password), user.salt) === user.hash) {
@@ -121,24 +122,39 @@ app.put("/api/products/:id", ownerOnly, function (req, res) {
 });
 
 app.post("/api/sales", employeeOnly, function (req, res) {
+  const { items, payment } = req.body;
+  if (payment !== "Cash" && payment !== "M-Pesa") {
+    return res.status(400).json({ message: "Choose a payment method" });
+  }
   const find = db.prepare("SELECT * FROM products WHERE id = ?");
   const reduce = db.prepare("UPDATE products SET stock = stock - ? WHERE id = ?");
   const record = db.prepare(
-    "INSERT INTO sales (product_id, quantity, amount, employee) VALUES (?, ?, ?, ?)"
+    "INSERT INTO sales (product_id, quantity, amount, employee, payment, receipt) VALUES (?, ?, ?, ?, ?, ?)"
   );
+  const receipt = {
+    number: "R" + Date.now(),
+    date: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi" }),
+    employee: req.session.employee,
+    payment: payment,
+    lines: [],
+    total: 0
+  };
   db.exec("BEGIN");
   try {
-    req.body.items.forEach(function (item) {
+    items.forEach(function (item) {
       const product = find.get(item.id);
       const q = item.quantity;
       if (!product || !Number.isInteger(q) || q < 1 || q > product.stock) {
         throw new Error("Invalid quantity or not enough stock");
       }
+      const amount = q * product.price;
       reduce.run(q, product.id);
-      record.run(product.id, q, q * product.price, req.session.employee);
+      record.run(product.id, q, amount, receipt.employee, payment, receipt.number);
+      receipt.lines.push({ name: product.name, quantity: q, amount: amount });
+      receipt.total += amount;
     });
     db.exec("COMMIT");
-    res.json({ message: "Sale recorded" });
+    res.json({ message: "Sale recorded", receipt: receipt });
   } catch (error) {
     db.exec("ROLLBACK");
     res.status(400).json({ message: error.message });
@@ -147,12 +163,13 @@ app.post("/api/sales", employeeOnly, function (req, res) {
 
 app.get("/api/sales", ownerOnly, function (req, res) {
   res.json(db.prepare(`
-    SELECT products.name, sales.quantity, sales.amount, sales.employee
+    SELECT products.name, sales.quantity, sales.amount, sales.employee, sales.payment
     FROM sales JOIN products ON products.id = sales.product_id
     WHERE date(sales.created_at, '+3 hours') = date('now', '+3 hours')
   `).all());
 });
 
-app.listen(process.env.PORT || 3000, function () {
+app.listen(process.env.PORT || 3000, function (error) {
+  if (error) throw error;
   console.log("Server running at http://localhost:3000");
 });
