@@ -14,7 +14,7 @@ db.exec(`
   );
 `);
 
-["employee", "payment", "receipt"].forEach(function (column) {
+["employee", "payment", "receipt", "voided"].forEach(function (column) {
   try {
     db.exec("ALTER TABLE sales ADD COLUMN " + column + " TEXT");
   } catch (error) {} // the column already exists

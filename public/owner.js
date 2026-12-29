@@ -1,3 +1,7 @@
+function byId(id) {
+  return document.getElementById(id);
+}
+
 async function send(url, method, data) {
   const response = await fetch(url, {
     method: method,
@@ -15,81 +19,104 @@ function numberBox(value) {
   return input;
 }
 
+function button(text, action) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.addEventListener("click", action);
+  return b;
+}
+
 async function loadStock() {
   const response = await fetch("/api/products");
   const products = await response.json();
-  const rows = document.getElementById("stockRows");
+  const rows = byId("stockRows");
   rows.innerHTML = "";
-
   products.forEach(function (p) {
     const row = rows.insertRow();
     const price = numberBox(p.price);
     const stock = numberBox(p.stock);
-    const save = document.createElement("button");
-    save.textContent = "Save";
-    save.addEventListener("click", async function () {
+    row.insertCell().textContent = p.name;
+    row.insertCell().appendChild(price);
+    row.insertCell().appendChild(stock);
+    row.insertCell().appendChild(button("Save", async function () {
       const result = await send("/api/products/" + p.id, "PUT", {
         price: Number(price.value),
         stock: Number(stock.value)
       });
       alert(result.message);
-    });
-    row.insertCell().textContent = p.name;
-    row.insertCell().appendChild(price);
-    row.insertCell().appendChild(stock);
-    row.insertCell().appendChild(save);
+    }));
   });
 }
 
-document.getElementById("loginButton").addEventListener("click", async function () {
-  const password = document.getElementById("password").value;
-  const result = await send("/api/login", "POST", { password: password });
+async function loadReport() {
+  byId("extraBox").hidden = false;
+  const response = await fetch("/api/sales");
+  const sales = await response.json();
+  const rows = byId("salesRows");
+  rows.innerHTML = "";
+  const totals = { "Cash": 0, "M-Pesa": 0 };
+  let total = 0;
+
+  sales.forEach(function (s) {
+    const row = rows.insertRow();
+    [s.name, s.quantity, s.amount, s.employee, s.payment].forEach(function (value) {
+      row.insertCell().textContent = value;
+    });
+    const last = row.insertCell();
+    if (s.voided) {
+      last.textContent = "VOIDED";
+      return; // voided sales don't count in the totals
+    }
+    total += s.amount;
+    totals[s.payment] += s.amount;
+    if (s.receipt) {
+      last.appendChild(button("Void", async function () {
+        if (!confirm("Void the whole receipt " + s.receipt + "?")) return;
+        const result = await send("/api/void", "POST", { receipt: s.receipt });
+        alert(result.message);
+        loadStock();
+        loadReport();
+      }));
+    }
+  });
+
+  byId("dayTotal").textContent = total;
+  byId("cashTotal").textContent = totals["Cash"];
+  byId("mpesaTotal").textContent = totals["M-Pesa"];
+}
+
+byId("loginButton").addEventListener("click", async function () {
+  const result = await send("/api/login", "POST", { password: byId("password").value });
   if (!result.ok) {
     alert(result.message);
     return;
   }
-  document.getElementById("loginBox").hidden = true;
-  document.getElementById("stockBox").hidden = false;
+  byId("loginBox").hidden = true;
+  byId("stockBox").hidden = false;
   loadStock();
-    loadReport();
+  loadReport();
 });
-async function loadReport() {
-  document.getElementById("extraBox").hidden = false;
-  const response = await fetch("/api/sales");
-  const sales = await response.json();
-  const rows = document.getElementById("salesRows");
-  rows.innerHTML = "";
-  let total = 0;
-  sales.forEach(function (s) {
-    const row = rows.insertRow();
-    row.insertCell().textContent = s.name;
-    row.insertCell().textContent = s.quantity;
-    row.insertCell().textContent = s.amount;
-    row.insertCell().textContent = s.employee;
-    row.insertCell().textContent = s.payment;
-    total = total + s.amount;
-  });
-  document.getElementById("dayTotal").textContent = total;
-    ["Cash", "M-Pesa"].forEach(function (method) {
-    const sum = sales.filter(function (s) { return s.payment === method; })
-      .reduce(function (t, s) { return t + s.amount; }, 0);
-    document.getElementById(method === "Cash" ? "cashTotal" : "mpesaTotal").textContent = sum;
-  });
-}
 
-document.getElementById("newButton").addEventListener("click", async function () {
+byId("newButton").addEventListener("click", async function () {
   const result = await send("/api/products", "POST", {
-    name: document.getElementById("newName").value.trim(),
-    price: Number(document.getElementById("newPrice").value),
-    stock: Number(document.getElementById("newStock").value)
+    name: byId("newName").value.trim(),
+    price: Number(byId("newPrice").value),
+    stock: Number(byId("newStock").value)
   });
   alert(result.message);
   loadStock();
 });
-document.getElementById("empButton").addEventListener("click", async function () {
+
+byId("empButton").addEventListener("click", async function () {
   const result = await send("/api/employees", "POST", {
-    username: document.getElementById("empName").value.trim(),
-    password: document.getElementById("empPassword").value
+    username: byId("empName").value.trim(),
+    password: byId("empPassword").value
   });
   alert(result.message);
+});
+
+byId("homeLink").addEventListener("click", async function (event) {
+  event.preventDefault();
+  await send("/api/logout", "POST", {});
+  window.location.href = "index.html";
 });

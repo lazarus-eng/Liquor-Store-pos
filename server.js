@@ -163,12 +163,31 @@ app.post("/api/sales", employeeOnly, function (req, res) {
 
 app.get("/api/sales", ownerOnly, function (req, res) {
   res.json(db.prepare(`
-    SELECT products.name, sales.quantity, sales.amount, sales.employee, sales.payment
+    SELECT products.name, sales.quantity, sales.amount, sales.employee, sales.payment, sales.receipt, sales.voided
     FROM sales JOIN products ON products.id = sales.product_id
     WHERE date(sales.created_at, '+3 hours') = date('now', '+3 hours')
   `).all());
 });
-
+app.post("/api/void", ownerOnly, function (req, res) {
+  const receipt = String(req.body.receipt);
+  const rows = db.prepare("SELECT * FROM sales WHERE receipt = ? AND voided IS NULL").all(receipt);
+  if (rows.length === 0) {
+    return res.status(400).json({ message: "Nothing to void" });
+  }
+  const restore = db.prepare("UPDATE products SET stock = stock + ? WHERE id = ?");
+  db.exec("BEGIN");
+  try {
+    rows.forEach(function (row) {
+      restore.run(row.quantity, row.product_id);
+    });
+    db.prepare("UPDATE sales SET voided = CURRENT_TIMESTAMP WHERE receipt = ?").run(receipt);
+    db.exec("COMMIT");
+    res.json({ message: "Sale voided and stock returned" });
+  } catch (error) {
+    db.exec("ROLLBACK");
+    res.status(400).json({ message: error.message });
+  }
+});
 app.listen(process.env.PORT || 3000, function (error) {
   if (error) throw error;
   console.log("Server running at http://localhost:3000");
