@@ -3,7 +3,7 @@ const express = require("express");
 const crypto = require("crypto");
 const db = require("./database");
 require("./backup");
-const app = express();
+const app = express(); 
 
 app.set("trust proxy", 1);
 app.use(express.static("public"));
@@ -189,6 +189,7 @@ app.post("/api/void", ownerOnly, function (req, res) {
     res.status(400).json({ message: error.message });
   }
 });
+require("./history")(app, ownerOnly);
 app.listen(process.env.PORT || 3000, function (error) {
   if (error) throw error;
   console.log("Server running at http://localhost:3000");
